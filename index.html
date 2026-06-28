@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Termux + Vercel — Beginner's Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --surface2:  #1c2330;
+    --border:    #30363d;
+    --text:      #c9d1d9;
+    --text-dim:  #8b949e;
+    --heading:   #e6edf3;
+    --green:     #39d353;
+    --green-dim: #1a6130;
+    --amber:     #f0a500;
+    --blue:      #58a6ff;
+    --red:       #ff7b72;
+    --pill-bg:   #21262d;
+    --radius:    8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* ── HEADER ─────────────────────────────────────────── */
+  .site-header {
+    background: linear-gradient(160deg, #0d1117 0%, #0f1923 60%, #091a10 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 64px 24px 56px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 600px 300px at 50% -80px, rgba(57,211,83,.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--green-dim);
+    color: var(--green);
+    border: 1px solid rgba(57,211,83,.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .header-badge::before { content: '●'; font-size: 8px; }
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(2rem, 6vw, 3.4rem);
+    font-weight: 700;
+    color: var(--heading);
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    margin-bottom: 8px;
+  }
+  h1 span { color: var(--green); }
+  .site-header .subtitle {
+    color: var(--text-dim);
+    font-size: 16px;
+    margin-bottom: 28px;
+  }
+  .header-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .pill {
+    background: var(--pill-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .pill strong { color: var(--text); font-weight: 500; }
+
+  /* ── NAV ─────────────────────────────────────────────── */
+  .toc-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .toc-bar::-webkit-scrollbar { display: none; }
+  .toc-inner {
+    display: flex;
+    gap: 0;
+    width: max-content;
+    padding: 0 16px;
+    margin: 0 auto;
+  }
+  .toc-link {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 12px 14px;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: color .15s, border-color .15s;
+  }
+  .toc-link:hover { color: var(--heading); border-color: var(--border); }
+  .toc-link.active { color: var(--green); border-color: var(--green); }
+
+  /* ── LAYOUT ──────────────────────────────────────────── */
+  .content {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── PARTS ───────────────────────────────────────────── */
+  .part {
+    margin-top: 64px;
+  }
+  .part-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .part-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--green);
+    background: rgba(57,211,83,.08);
+    border: 1px solid rgba(57,211,83,.2);
+    border-radius: 4px;
+    padding: 3px 8px;
+    white-space: nowrap;
+  }
+  .part-rule {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(1.3rem, 3vw, 1.75rem);
+    font-weight: 700;
+    color: var(--heading);
+    letter-spacing: -.02em;
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  h2 .new-badge {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--amber);
+    color: #000;
+    border-radius: 4px;
+    padding: 2px 6px;
+    vertical-align: middle;
+    margin-left: 10px;
+    letter-spacing: .04em;
+  }
+  .part-intro {
+    color: var(--text-dim);
+    font-size: 15px;
+    margin-bottom: 32px;
+    max-width: 640px;
+  }
+
+  /* ── STEPS ───────────────────────────────────────────── */
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background .15s;
+  }
+  .step-header:hover { background: var(--surface2); }
+  .step-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    min-width: 26px;
+  }
+  .step-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--heading);
+    flex: 1;
+  }
+  .step-chevron {
+    color: var(--text-dim);
+    font-size: 12px;
+    transition: transform .2s;
+  }
+  .step.open .step-chevron { transform: rotate(90deg); }
+  .step-body {
+    display: none;
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .step.open .step-body { display: block; }
+  .step-desc {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin: 14px 0 14px;
+    line-height: 1.65;
+  }
+
+  /* ── TERMINAL BLOCKS ──────────────────────────────────── */
+  .terminal {
+    background: #0a0e12;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: 12px 0;
+  }
+  .terminal-chrome {
+    background: #1a1f27;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+  .terminal-label {
+    margin-left: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: .03em;
+  }
+  .terminal-body {
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.8;
+    color: var(--green);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .terminal-body .prompt { color: var(--text-dim); }
+  .terminal-body .comment { color: #3c4a5a; }
+  .cmd-inline {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--green);
+    background: rgba(57,211,83,.07);
+    border: 1px solid rgba(57,211,83,.15);
+    border-radius: 4px;
+    padding: 1px 6px;
+  }
+
+  /* ── TABLES ──────────────────────────────────────────── */
+  .cmd-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .cmd-table thead tr {
+    background: var(--surface2);
+  }
+  .cmd-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cmd-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .cmd-table tr:last-child td { border-bottom: none; }
+  .cmd-table tr:hover td { background: var(--surface2); }
+  .cmd-table td:first-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--green);
+    white-space: nowrap;
+    width: 35%;
+  }
+
+  /* ── CALLOUTS ────────────────────────────────────────── */
+  .callout {
+    display: flex;
+    gap: 12px;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin: 16px 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .callout.tip   { background: rgba(88,166,255,.07); border: 1px solid rgba(88,166,255,.2); color: #8ab4d4; }
+  .callout.warn  { background: rgba(240,165,0,.07);  border: 1px solid rgba(240,165,0,.25); color: #c89a3a; }
+  .callout.danger{ background: rgba(255,123,114,.07); border: 1px solid rgba(255,123,114,.25); color: #c97272; }
+  .callout.new   { background: rgba(57,211,83,.06);  border: 1px solid rgba(57,211,83,.2);  color: #5aaa6a; }
+  .callout p { margin: 0; }
+  .callout strong { color: var(--heading); }
+
+  /* ── QUICK REF GRID ───────────────────────────────────── */
+  .ref-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .ref-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ref-card .ref-cmd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--green);
+    font-weight: 600;
+  }
+  .ref-card .ref-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.45;
+  }
+
+  /* ── QUICKSTART ──────────────────────────────────────── */
+  .quickstart-box {
+    background: linear-gradient(135deg, #0d1f12 0%, #0d1117 100%);
+    border: 1px solid rgba(57,211,83,.25);
+    border-radius: 12px;
+    padding: 32px;
+    margin-top: 64px;
+  }
+  .quickstart-box h2 { margin-bottom: 6px; }
+  .quickstart-box .part-intro { margin-bottom: 20px; }
+
+  /* ── PORT TABLE ──────────────────────────────────────── */
+  .port-row-ok td:first-child { color: var(--green); }
+  .port-row-no td:first-child { color: var(--red); }
+
+  /* ── SECTION HEADINGS ────────────────────────────────── */
+  h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dim);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin: 20px 0 10px;
+  }
+
+  /* ── RESPONSIVE ──────────────────────────────────────── */
+  @media (max-width: 600px) {
+    .cmd-table td:first-child { width: auto; white-space: normal; }
+    .content { padding: 0 16px 60px; }
+    .site-header { padding: 44px 16px 40px; }
+    .quickstart-box { padding: 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header class="site-header">
+  <div class="header-badge">Updated Edition</div>
+  <h1>Termux <span>+</span> Vercel</h1>
+  <p class="subtitle">A beginner's guide to building, previewing & deploying your first website — from your phone.</p>
+  <div class="header-pills">
+    <span class="pill">📱 <strong>Phone-first</strong></span>
+    <span class="pill">🔰 <strong>No coding experience required</strong></span>
+    <span class="pill">📄 Worked example: <strong>chunkie-landing.html</strong></span>
+  </div>
+</header>
+
+<!-- ═══════════════ NAV ═══════════════ -->
+<nav class="toc-bar" aria-label="Table of contents">
+  <div class="toc-inner">
+    <a class="toc-link" href="#part0">Part 0 — File Commands</a>
+    <a class="toc-link" href="#part1">Part 1 — Setup</a>
+    <a class="toc-link" href="#part2">Part 2 — Project Folder</a>
+    <a class="toc-link" href="#part3">Part 3 — Local Preview</a>
+    <a class="toc-link" href="#part4">Part 4 — Organise</a>
+    <a class="toc-link" href="#part5">Part 5 — Deploy</a>
+    <a class="toc-link" href="#quickstart">Quick Start</a>
+  </div>
+</nav>
+
+<!-- ═══════════════ CONTENT ═══════════════ -->
+<main class="content">
+
+  <!-- ── PART 0 ── -->
+  <section class="part" id="part0">
+    <div class="part-label">
+      <span class="part-number">Part 0</span>
+      <div class="part-rule"></div>
+    </div>
+    <h2>Essential File &amp; Folder Commands <span class="new-badge">NEW</span></h2>
+    <p class="part-intro">Before diving into Vercel, get comfortable with a handful of Termux commands for creating, reading, moving, and deleting files. These work in any Linux-style terminal — not just Termux.</p>
+
+    <!-- 0.1 -->
+    <h3>0.1 — Creating &amp; Reading Files</h3>
+
+    <div class="step open">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">nano</span>
+        <span class="step-title">Open or create a file in the text editor</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Opens <span class="cmd-inline">filename</span> in the nano text editor. If the file doesn't exist yet, nano creates it for you.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">nano filename</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Ctrl + O → Enter</td><td>While inside nano — saves (writes) the file.</td></tr>
+            <tr><td>Ctrl + X</td><td>Exits nano and returns you to the Termux prompt.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">touch</span>
+        <span class="step-title">Create a new, empty file</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Creates a new, completely empty file. If the file already exists it just updates its timestamp — it won't overwrite any contents.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">touch filename</div>
+        </div>
+        <div class="callout new"><span class="callout-icon">★</span><p>Use <strong>touch</strong> when you need an empty placeholder file. Use <strong>nano</strong> when you want to write content straight away.</p></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">cat</span>
+        <span class="step-title">Display a file's contents in the terminal</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Prints the entire contents of <span class="cmd-inline">filename</span> directly into your terminal window. Handy for quickly checking a short file without opening an editor.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">cat filename</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 0.2 -->
+    <h3>0.2 — Deleting Files &amp; Folders</h3>
+    <div class="callout danger"><span class="callout-icon">⚠</span><p><strong>Deletions in Termux are permanent</strong> — there is no Recycle Bin. Double-check before pressing Enter.</p></div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">rm</span>
+        <span class="step-title">Delete a single file</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">rm filename</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody><tr><td>rm filename</td><td>Permanently deletes a single file. Cannot be undone.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">mkdir</span>
+        <span class="step-title">Create a new folder</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">mkdir foldername
+mkdir -p a/b/c</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>mkdir foldername</td><td>Creates a new, empty folder with the given name.</td></tr>
+            <tr><td>mkdir -p a/b/c</td><td>Creates nested folders in one go, and won't error if they already exist.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">rmdir / rm -r</span>
+        <span class="step-title">Delete folders</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">rmdir foldername
+rm -r foldername</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>rmdir foldername</td><td>Deletes a folder — but <em>only</em> if it is completely empty.</td></tr>
+            <tr><td>rm -r foldername</td><td>Recursively deletes a folder and everything inside it, no matter how deeply nested. <strong>Irreversible.</strong></td></tr>
+          </tbody>
+        </table>
+        <div class="callout warn"><span class="callout-icon">💡</span><p><strong>Safety habit:</strong> run <span class="cmd-inline">ls foldername</span> first to see exactly what you're about to delete.</p></div>
+      </div>
+    </div>
+
+    <!-- 0.3 -->
+    <h3>0.3 — Navigating &amp; Listing Files</h3>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">ls</span>
+        <span class="step-title">List files in the current folder</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">ls
+ls -la</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Flag</th><th>What it adds</th></tr></thead>
+          <tbody>
+            <tr><td>ls</td><td>Lists all files and folders in your current directory.</td></tr>
+            <tr><td>-l</td><td>Long format — shows permissions, owner, file size, and date modified.</td></tr>
+            <tr><td>-a</td><td>All — includes hidden files (names starting with a dot, like <span class="cmd-inline">.vercel</span>).</td></tr>
+            <tr><td>-la</td><td>Both flags combined: detailed listing that includes hidden files.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">cd</span>
+        <span class="step-title">Move between folders</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">cd foldername
+cd ..
+cd ~
+cd -</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>cd foldername</td><td>Moves into the named folder (one level deeper).</td></tr>
+            <tr><td>cd ..</td><td>Goes back one level to the parent folder. Chain them: <span class="cmd-inline">cd ../..</span> goes up two levels.</td></tr>
+            <tr><td>cd ~</td><td>Jumps straight to your Termux home folder from anywhere.</td></tr>
+            <tr><td>cd -</td><td>Goes back to the previous folder — handy for toggling between two locations.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">pwd</span>
+        <span class="step-title">Show your current location</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Stands for "Print Working Directory." Shows your full current path. Useful any time you feel lost.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux — output example</span></div>
+          <div class="terminal-body"><span class="prompt">$ </span>pwd
+/data/data/com.termux/files/home/projects/chunkie-landing</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Ref -->
+    <h3>0.4 — Quick Reference</h3>
+    <div class="ref-grid">
+      <div class="ref-card"><span class="ref-cmd">nano filename</span><span class="ref-desc">Create or edit a file in the nano editor</span></div>
+      <div class="ref-card"><span class="ref-cmd">touch filename</span><span class="ref-desc">Create a new empty file</span></div>
+      <div class="ref-card"><span class="ref-cmd">cat filename</span><span class="ref-desc">Display a file's contents in the terminal</span></div>
+      <div class="ref-card"><span class="ref-cmd">rm filename</span><span class="ref-desc">Delete a file (permanent)</span></div>
+      <div class="ref-card"><span class="ref-cmd">mkdir foldername</span><span class="ref-desc">Create a new folder</span></div>
+      <div class="ref-card"><span class="ref-cmd">rmdir foldername</span><span class="ref-desc">Delete an empty folder</span></div>
+      <div class="ref-card"><span class="ref-cmd">rm -r foldername</span><span class="ref-desc">Delete a folder and everything inside (permanent)</span></div>
+      <div class="ref-card"><span class="ref-cmd">ls</span><span class="ref-desc">List files in the current folder</span></div>
+      <div class="ref-card"><span class="ref-cmd">ls -la</span><span class="ref-desc">List all files including hidden ones, with details</span></div>
+      <div class="ref-card"><span class="ref-cmd">cd foldername</span><span class="ref-desc">Enter a folder</span></div>
+      <div class="ref-card"><span class="ref-cmd">cd ..</span><span class="ref-desc">Go back one folder level</span></div>
+      <div class="ref-card"><span class="ref-cmd">pwd</span><span class="ref-desc">Show your current location (full path)</span></div>
+    </div>
+  </section>
+
+  <!-- ── PART 1 ── -->
+  <section class="part" id="part1">
+    <div class="part-label">
+      <span class="part-number">Part 1</span>
+      <div class="part-rule"></div>
+    </div>
+    <h2>Setting Up Your Tools</h2>
+    <p class="part-intro">Before you can preview or publish a website from your phone, Termux needs a few tools installed. You only need to do this once.</p>
+
+    <div class="step open">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 1</span>
+        <span class="step-title">Update &amp; Prepare Termux</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Always run this first. It refreshes Termux's list of available software and brings everything already installed up to date — this helps avoid conflicts later.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">pkg update &amp;&amp; pkg upgrade</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>pkg update</td><td>Fetches the latest list of available packages from Termux's servers.</td></tr>
+            <tr><td>pkg upgrade</td><td>Upgrades everything you've already installed to its newest version.</td></tr>
+            <tr><td>&amp;&amp;</td><td>"Then do this" — runs the second command only if the first one succeeds.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 2</span>
+        <span class="step-title">Install Node.js</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Node.js is the engine that runs JavaScript tools outside of a browser. Installing it also gives you <strong>npm</strong> (Node Package Manager), which you'll need to install Vercel.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">pkg install nodejs</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 3</span>
+        <span class="step-title">Verify the Installation</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Good habit: after installing something, check that it actually worked.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">node -v
+npm -v</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Command</th><th>What it shows you</th></tr></thead>
+          <tbody>
+            <tr><td>node -v</td><td>The installed Node.js version (e.g. <span class="cmd-inline">v20.x.x</span>).</td></tr>
+            <tr><td>npm -v</td><td>The installed npm version (e.g. <span class="cmd-inline">10.x.x</span>).</td></tr>
+          </tbody>
+        </table>
+        <div class="callout tip"><span class="callout-icon">💡</span><p>If you see a version number, the install worked. If you see <strong>"command not found"</strong>, re-run Step 2.</p></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 4</span>
+        <span class="step-title">Install the Vercel CLI</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Vercel is the service we'll use to put your website online. Installing it globally means you can use it from any folder, not just one project.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">npm install -g vercel</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>npm install</td><td>Installs a package (a piece of software).</td></tr>
+            <tr><td>-g</td><td>"Global" — installs it everywhere on your device, not just in one folder.</td></tr>
+            <tr><td>vercel</td><td>The name of the package being installed.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 5</span>
+        <span class="step-title">Log In to Vercel</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">This connects your Termux session to your Vercel account. You'll be prompted for your email, or can log in through GitHub/GitLab. Vercel saves a login token locally so you won't need to log in every time.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">vercel login</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PART 2 ── -->
+  <section class="part" id="part2">
+    <div class="part-label">
+      <span class="part-number">Part 2</span>
+      <div class="part-rule"></div>
+    </div>
+    <h2>Working With a Project Folder</h2>
+    <p class="part-intro">Learn how to navigate into your project and prepare it for deployment.</p>
+
+    <div class="step open">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 6</span>
+        <span class="step-title">Understanding cd (Change Directory)</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc"><span class="cmd-inline">cd</span> moves you into a folder, similar to tapping into a folder in a file browser. You must point it at a folder, never directly at a file.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">cd /storage/emulated/0/Download
+ls</div>
+        </div>
+        <div class="callout danger"><span class="callout-icon">✖</span><p><strong>Common beginner mistake:</strong> running <span class="cmd-inline">cd .../chunkie-landing.html</span> will fail, because <span class="cmd-inline">.html</span> is a file, not a folder. You can only <span class="cmd-inline">cd</span> into the folder that contains it.</p></div>
+        <div class="callout tip"><span class="callout-icon">💡</span><p>Use <span class="cmd-inline">ls</span> after navigating to confirm your file is really there.</p></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 7</span>
+        <span class="step-title">Install Project Dependencies</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">If your project has a <span class="cmd-inline">package.json</span> file (most real JavaScript projects do), this command reads it and downloads everything the project needs into a <span class="cmd-inline">node_modules</span> folder. Do this before running or deploying.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">npm install</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PART 3 ── -->
+  <section class="part" id="part3">
+    <div class="part-label">
+      <span class="part-number">Part 3</span>
+      <div class="part-rule"></div>
+    </div>
+    <h2>Previewing a Page Locally</h2>
+    <p class="part-intro">Worked example: you've downloaded <strong>chunkie-landing.html</strong> into your phone's Download folder and want to see it in a browser before publishing.</p>
+
+    <div class="step open">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 8</span>
+        <span class="step-title">Open the File Directly (Quickest Option)</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">If you just want to view it once, you don't need a server at all.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">termux-open /storage/emulated/0/Download/chunkie-landing.html</div>
+        </div>
+        <p class="step-desc">This opens the file in your phone's default browser app.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 9</span>
+        <span class="step-title">Run a Local Server (Better for Multi-File Sites)</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">A local server lets your page load other files (CSS, images, JavaScript) and lets you reload as you make changes. Pick any one tool — they all do the same job.</p>
+        <table class="cmd-table">
+          <thead><tr><th>Tool</th><th>Command</th></tr></thead>
+          <tbody>
+            <tr><td>npx (already installed)</td><td><span class="cmd-inline">npx http-server -p 9132</span></td></tr>
+            <tr><td>Node.js alternative</td><td><span class="cmd-inline">npx serve -p 9132</span></td></tr>
+            <tr><td>Python</td><td><span class="cmd-inline">python -m http.server 9132</span></td></tr>
+            <tr><td>PHP</td><td><span class="cmd-inline">php -S localhost:9132</span></td></tr>
+          </tbody>
+        </table>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux — recommended (Node.js already installed)</span></div>
+          <div class="terminal-body">cd /storage/emulated/0/Download
+npx http-server -p 9132</div>
+        </div>
+        <p class="step-desc" style="margin-top:12px">Then open this address in your browser:</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Browser address bar</span></div>
+          <div class="terminal-body" style="color:var(--blue)">localhost:9132/chunkie-landing.html</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 10</span>
+        <span class="step-title">Choosing a Port Number</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">The number after <span class="cmd-inline">-p</span> (like <strong>9132</strong>) is the "port" — think of it as a channel number your browser tunes into.</p>
+        <table class="cmd-table">
+          <thead><tr><th>Port Range</th><th>Can I use it?</th></tr></thead>
+          <tbody>
+            <tr class="port-row-no"><td>Below 1024 (e.g. 80, 443)</td><td>❌ Reserved — needs special permissions Termux doesn't have by default.</td></tr>
+            <tr class="port-row-ok"><td>1024 and above (e.g. 8000, 9132, 3000)</td><td>✅ Safe to use freely.</td></tr>
+          </tbody>
+        </table>
+        <div class="callout tip"><span class="callout-icon">💡</span><p>A local server shares everything in the folder you ran it from — not just the one file. It's only reachable from your own device (<span class="cmd-inline">localhost</span>), but if your Download folder has personal files, it's cleaner to keep your project in its own folder (see Part 4).</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PART 4 ── -->
+  <section class="part" id="part4">
+    <div class="part-label">
+      <span class="part-number">Part 4</span>
+      <div class="part-rule"></div>
+    </div>
+    <h2>Giving Your Project Its Own Folder</h2>
+    <p class="part-intro">Before publishing, move your file out of the shared Download folder and into a dedicated project folder. This keeps things tidy and is the format Vercel expects.</p>
+
+    <div class="step open">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 11</span>
+        <span class="step-title">Create a Project Folder &amp; Move the File</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">mkdir -p ~/projects/chunkie-landing
+mv /storage/emulated/0/Download/chunkie-landing.html ~/projects/chunkie-landing/index.html
+cd ~/projects/chunkie-landing</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>mkdir</td><td>"Make directory" — creates a new, empty folder.</td></tr>
+            <tr><td>-p</td><td>Also creates any missing parent folders, and avoids an error if the folder already exists.</td></tr>
+            <tr><td>mv</td><td>"Move" — moves and renames the file into the new folder.</td></tr>
+            <tr><td>index.html</td><td>Vercel automatically treats a file named <span class="cmd-inline">index.html</span> as the homepage of the site.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PART 5 ── -->
+  <section class="part" id="part5">
+    <div class="part-label">
+      <span class="part-number">Part 5</span>
+      <div class="part-rule"></div>
+    </div>
+    <h2>Publishing Your Site With Vercel</h2>
+    <p class="part-intro">You're ready to go live. Here's how to deploy for the first time, and every time after.</p>
+
+    <div class="step open">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 12</span>
+        <span class="step-title">First-Time Deploy (Interactive)</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">The very first time you deploy a new project folder, Vercel will ask you a few quick setup questions.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">cd ~/projects/chunkie-landing
+vercel</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Question Vercel asks</th><th>What it means</th></tr></thead>
+          <tbody>
+            <tr><td>Set up and deploy?</td><td>Confirms you want to publish this folder.</td></tr>
+            <tr><td>Which scope?</td><td>Choose your personal account or a team.</td></tr>
+            <tr><td>Link to existing project?</td><td>Reuse a previous Vercel project, or start a new one.</td></tr>
+            <tr><td>Override settings?</td><td>Use Vercel's automatic detection, or set build options yourself.</td></tr>
+          </tbody>
+        </table>
+        <div class="callout new"><span class="callout-icon">🚀</span><p>After this finishes, Vercel gives you a <strong>preview URL</strong> you can open and share right away.</p></div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 13</span>
+        <span class="step-title">Skip the Questions Next Time</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Add <span class="cmd-inline">--yes</span> to accept all the default answers automatically, without being asked anything.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">vercel --yes</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 14</span>
+        <span class="step-title">Publish to Your Live, Production Site</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">By default, deployments are just previews and don't affect your main, live site. Add <span class="cmd-inline">--prod</span> to push to your actual production URL. Combine with <span class="cmd-inline">--yes</span> for a single, no-questions-asked publish.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">vercel --prod --yes</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 15</span>
+        <span class="step-title">Deploy Without Changing Folders</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">The <span class="cmd-inline">--cwd</span> flag tells Vercel which folder to deploy, so you don't need to <span class="cmd-inline">cd</span> into it first.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">vercel --cwd ~/projects/chunkie-landing --prod --yes</div>
+        </div>
+        <table class="cmd-table">
+          <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>vercel</td><td>Creates a preview deployment; asks setup questions on first run.</td></tr>
+            <tr><td>--yes</td><td>Automatically accepts all default prompts.</td></tr>
+            <tr><td>--prod</td><td>Publishes to the live production URL instead of a preview.</td></tr>
+            <tr><td>--cwd</td><td>Lets you deploy without cd-ing into the folder first.</td></tr>
+            <tr><td>--name</td><td>Sets or overrides the project's name on Vercel.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 16</span>
+        <span class="step-title">Useful Extra Commands</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <table class="cmd-table">
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>vercel ls</td><td>Lists all of your past deployments.</td></tr>
+            <tr><td>vercel logs</td><td>Shows runtime logs from your latest deployment.</td></tr>
+            <tr><td>vercel env add</td><td>Adds environment variables (e.g. secret API keys).</td></tr>
+            <tr><td>vercel domains</td><td>Manages custom domain names for your project.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header" onclick="toggleStep(this)">
+        <span class="step-num">Step 17</span>
+        <span class="step-title">If Termux Can't See Your Phone's Storage</span>
+        <span class="step-chevron">▶</span>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">If your project lives in your phone's general storage (outside Termux's home folder) and Termux can't find it, run this once to grant access to folders like Download.</p>
+        <div class="terminal">
+          <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux</span></div>
+          <div class="terminal-body">termux-setup-storage</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── QUICK START ── -->
+  <section class="quickstart-box" id="quickstart">
+    <div class="part-label">
+      <span class="part-number">Quick Start</span>
+      <div class="part-rule"></div>
+    </div>
+    <h2>The Whole Journey, Start to Finish</h2>
+    <p class="part-intro">Every step from a brand-new Termux install to a live website, using <strong>chunkie-landing.html</strong> as the example.</p>
+    <div class="terminal">
+      <div class="terminal-chrome"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">Termux — full flow</span></div>
+      <div class="terminal-body"><span class="comment"># 1 — Prepare Termux</span>
+pkg update &amp;&amp; pkg install nodejs
+
+<span class="comment"># 2 — Install &amp; log in to Vercel</span>
+npm install -g vercel
+vercel login
+
+<span class="comment"># 3 — Navigate to your file</span>
+cd /storage/emulated/0/Download
+ls  <span class="comment"># confirm the file is there</span>
+
+<span class="comment"># 4 — Give it its own project folder</span>
+mkdir -p ~/projects/chunkie-landing
+mv chunkie-landing.html ~/projects/chunkie-landing/index.html
+cd ~/projects/chunkie-landing
+
+<span class="comment"># 5 — Optional: preview locally first</span>
+npx http-server -p 9132
+
+<span class="comment"># 6 — Publish live 🚀</span>
+vercel --prod --yes</div>
+    </div>
+    <div class="callout new" style="margin-top:16px"><span class="callout-icon">🌐</span><p>When that last command finishes, it prints your <strong>live website address</strong> — open it in any browser, on any device.</p></div>
+  </section>
+
+</main>
+
+<script>
+  function toggleStep(header) {
+    const step = header.closest('.step');
+    step.classList.toggle('open');
+  }
+
+  // Sticky nav active state
+  const sections = document.querySelectorAll('.part, .quickstart-box');
+  const links = document.querySelectorAll('.toc-link');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`.toc-link[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
